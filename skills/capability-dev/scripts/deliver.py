@@ -52,6 +52,8 @@ def deliver(mode,source=None,ticket=None):
         print('SHA-256',digest)
         if ticket:
             print('更新原提交',ticket)
+        print('投稿前请核对一个日常场景、一个明确结果，首次使用无需教学。')
+        print('例如萌学·数学可单独提交，语数外合集请先拆开。请在 SUBMISSION.md 说明使用边界和首次体验。')
         print('接收方为北京湃萌科技有限公司。提交即确认有权交付所列文件并授权平台保存及评审。')
         if input('输入「提交」继续，其他输入取消。').strip()!='提交':
             print('已取消，未发送。')
