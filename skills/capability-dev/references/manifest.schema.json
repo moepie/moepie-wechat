@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MOEPIE 原子功能清单 0.1 评审稿",
+  "type": "object",
+  "properties": {
+    "protocol": {
+      "const": "moepie.capability/0.1"
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 70,
+      "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9_]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "\\S"
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 250,
+      "pattern": "\\S"
+    },
+    "entry": {
+      "type": "string",
+      "pattern": "^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\\.(js|mjs|ts)$"
+    },
+    "mode": {
+      "enum": [
+        "sync",
+        "job"
+      ]
+    },
+    "effect": {
+      "enum": [
+        "compute",
+        "read",
+        "write",
+        "produce"
+      ]
+    },
+    "requires": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "pattern": "^[a-zA-Z][A-Za-z0-9_.-]*$"
+      }
+    },
+    "data": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "pattern": "^[a-zA-Z][A-Za-z0-9_.-]*$"
+      }
+    },
+    "input": {
+      "$ref": "#/$defs/io"
+    },
+    "output": {
+      "$ref": "#/$defs/io"
+    },
+    "page": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^pages/[a-z0-9-]+/index$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "\\S"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
+        },
+        "icon": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        }
+      },
+      "required": [
+        "path",
+        "title",
+        "summary",
+        "icon"
+      ],
+      "additionalProperties": false
+    },
+    "presentation": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "summary",
+            "list",
+            "preview",
+            "progress"
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "\\S"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20,
+                "pattern": "\\S"
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12,
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "field",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "fields"
+      ],
+      "additionalProperties": false
+    },
+    "costs": {
+      "type": "object",
+      "properties": {
+        "modelCalls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "storageBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "modelCalls",
+        "storageBytes"
+      ],
+      "additionalProperties": false
+    },
+    "examples": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "utterance": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250,
+            "pattern": "\\S"
+          },
+          "input": {
+            "type": "object"
+          },
+          "expected": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "utterance",
+          "input",
+          "expected"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "protocol",
+    "id",
+    "version",
+    "title",
+    "purpose",
+    "entry",
+    "mode",
+    "effect",
+    "requires",
+    "data",
+    "input",
+    "output",
+    "page",
+    "presentation",
+    "costs",
+    "examples"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "io": {
+      "type": "object",
+      "required": [
+        "type",
+        "properties",
+        "required",
+        "additionalProperties"
+      ],
+      "properties": {
+        "type": {
+          "const": "object"
+        },
+        "properties": {
+          "type": "object"
+        },
+        "required": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[a-zA-Z][A-Za-z0-9_.-]*$"
+          }
+        },
+        "additionalProperties": {
+          "const": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
