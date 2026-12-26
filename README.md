@@ -1,0 +1,37 @@
+# MOEPIE 开发 Skill
+
+用同一套业务逻辑，让用户既能从微信小程序广场打开工具，也能直接请萌卿完成任务。
+
+[开发指南](skills/capability-dev/SKILL.md) · [接口约定](skills/capability-dev/references/contract.md) · [清单格式](skills/capability-dev/references/manifest.schema.json) · [口播计时示例](skills/capability-dev/assets/speech-timer)
+
+## 安装到当前项目
+
+在项目目录运行以下命令。使用前可先查看上方的开发指南和脚本。
+
+```sh
+npx skills@1.12.2 add moepie/moepie-wechat --skill moepie-capability-dev --agent codex --copy
+```
+
+在项目中打开 Codex，试着提出这样的需求。
+
+> 使用 $moepie-capability-dev 做一个口播时长估算工具。给出独立工具页和对话输入，验证 600 字稿件按每分钟 180 字朗读能否在 3 分钟内讲完。先在本地运行测试，不提交。
+
+## 验证口播计时
+
+用 Node.js 24 和 Python 3，在安装后的项目根目录运行。
+
+```sh
+skill=.agents/skills/moepie-capability-dev
+node --test "$skill"/assets/speech-timer/test/*.test.mjs
+python3 -I -B "$skill/scripts/package.py" "$skill/assets/speech-timer" demo.moepie.json
+```
+
+示例含 8 项测试。600 字按每分钟 180 字估算，预计用时 3 分 20 秒。若限时 3 分钟，建议精简 60 字，或把语速提高到每分钟 200 字。示例只需要字数、语速和限时，无需提供原稿或录音。
+
+打包命令只写本地新文件。再次运行时请更换输出文件名。样例源码摘要为 `d9b5dddde92974f6e519a58de768f85fba2d9c1f8f54ca210f57bf02a6cbd842`。
+
+## 交付范围
+
+开发 Skill v0.4 支持本地开发、测试与打包。目前尚未开放线上收件。请勿在公开 Issue、Pull Request 或聊天中提交私有源码、个人信息或登录码。收件开放后，通过 Skill 提交、修订和查询，网页用于微信登录及查看本人进度与反馈。
+
+每项工具需交付完整源码、独立工具页、使用说明、测试与授权依据。开发团队审核质量和可靠性，运营团队独立判断上架价值。经授权后由 MOEPIE 统一集成和维护。
