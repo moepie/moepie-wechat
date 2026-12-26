@@ -1,0 +1,101 @@
+{
+  "protocol": "moepie.capability/0.1",
+  "id": "speech-timer.estimate",
+  "version": "0.1.0",
+  "title": "估算中文口播时长",
+  "purpose": "用户知道中文字数，想判断按指定语速能否在限时内讲完。只做估算。",
+  "entry": "src/index.js",
+  "mode": "sync",
+  "effect": "compute",
+  "requires": [],
+  "data": [
+    "characterCount",
+    "charactersPerMinute",
+    "targetSeconds"
+  ],
+  "input": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "characterCount",
+      "charactersPerMinute",
+      "targetSeconds"
+    ],
+    "properties": {
+      "characterCount": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100000
+      },
+      "charactersPerMinute": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1200
+      },
+      "targetSeconds": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 86400
+      }
+    }
+  },
+  "output": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "estimatedSeconds",
+      "excessCharacters"
+    ],
+    "properties": {
+      "estimatedSeconds": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 6000000
+      },
+      "excessCharacters": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      }
+    }
+  },
+  "presentation": {
+    "kind": "summary",
+    "fields": [
+      {
+        "field": "estimatedSeconds",
+        "label": "预计用时",
+        "unit": "秒"
+      },
+      {
+        "field": "excessCharacters",
+        "label": "建议精简",
+        "unit": "字"
+      }
+    ]
+  },
+  "costs": {
+    "modelCalls": 0,
+    "storageBytes": 0
+  },
+  "examples": [
+    {
+      "utterance": "600 字的中文稿，每分钟 180 字，3 分钟讲得完吗？",
+      "input": {
+        "characterCount": 600,
+        "charactersPerMinute": 180,
+        "targetSeconds": 180
+      },
+      "expected": {
+        "estimatedSeconds": 200,
+        "excessCharacters": 60
+      }
+    }
+  ],
+  "page": {
+    "path": "pages/index/index",
+    "title": "口播计时",
+    "summary": "输入中文字数，估算需要讲多久",
+    "icon": "meter"
+  }
+}
