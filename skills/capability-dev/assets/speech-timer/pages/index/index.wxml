@@ -1,0 +1,16 @@
+<view class="sheet">
+  <view class="heading">这篇稿，多久能讲完？</view>
+  <view class="hint">只需填字数。朗读时的停顿会影响实际时长。</view>
+  <view class="panel">
+    <label>中文字数<input type="number" maxlength="6" data-field="characterCount" bindinput="change" value="{{characterCount}}" placeholder="1 到 100000"/></label>
+    <label>语速（字/分钟）<input type="number" maxlength="4" data-field="charactersPerMinute" bindinput="change" value="{{charactersPerMinute}}" placeholder="1 到 1200"/></label>
+    <label>限时（秒）<input type="number" maxlength="5" data-field="targetSeconds" bindinput="change" value="{{targetSeconds}}" placeholder="1 到 86400"/></label>
+    <button bindtap="calculate">估算时长</button>
+    <view class="warning" wx:if="{{error}}">{{error}}</view>
+  </view>
+  <view class="answer" wx:if="{{result}}">
+    <view class="seconds">预计 {{result.estimatedSeconds}} 秒</view>
+    <view wx:if="{{result.excessCharacters > 0}}">按这个语速，建议精简约 {{result.excessCharacters}} 字。</view>
+    <view wx:else>按这个语速，预计能在限时内讲完。</view>
+  </view>
+</view>
