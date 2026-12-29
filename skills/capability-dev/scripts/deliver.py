@@ -8,6 +8,7 @@ import re
 import runpy
 import secrets
 import sys
+import ssl
 import urllib.error
 import urllib.request
 import warnings
@@ -28,7 +29,12 @@ def post(action,data,grant=None):
     if grant:
         headers['Authorization']='Bearer '+grant
     req=urllib.request.Request(url,data=data,headers=headers,method='POST')
-    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+    # Some framework builds of Python on macOS have no default CA bundle.
+    context=ssl.create_default_context()
+    if sys.platform=='darwin' and not context.get_ca_certs() and Path('/etc/ssl/cert.pem').is_file():
+        context.load_verify_locations(cafile='/etc/ssl/cert.pem')
+    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect(),
+        urllib.request.HTTPSHandler(context=context))
     with opener.open(req,timeout=18) as res:
         if res.geturl()!=url or res.status!=200 or res.headers.get_content_type()!='application/json':
             raise ValueError
@@ -66,7 +72,7 @@ def deliver(mode,source=None,ticket=None):
     nonce=secrets.token_hex(32)
     proof=hashlib.sha256('|'.join([nonce,mode,digest,ticket or '']).encode('ascii')).hexdigest()
     url=SITE+'/progress/login?proof='+proof
-    print('请在本人浏览器完成微信登录。不要转发页面或把登录码发给任何人。')
+    print('用 moepie 广场扫码，在手机上核对 www.moegreeter.com 并确认配对。仅在此终端输入一次性登录码，请勿转发。')
     if not webbrowser.open(url,new=2):
         print('请在本机浏览器打开',url)
     pin=getpass.getpass('在此输入网页上的 8 位登录码（不回显） ')
@@ -106,5 +112,9 @@ if __name__=='__main__':
         sys.exit({400:'请检查源码、文件类型和清单。',401:'微信登录失效。',403:'请重新发起登录，核对登录码和授权范围。',
             409:'请核对提交版本、源码及上一版收件编号。',413:'文件过大，请检查源码。',429:'操作频繁，请稍后再试。'
         }.get(e.code,'未确认处理结果，请先查询进度，勿自动重发。'))
+    except urllib.error.URLError as e:
+        if isinstance(e.reason,ssl.SSLCertVerificationError):
+            sys.exit('证书验证失败，请检查本机系统信任证书。请勿关闭校验，勿自动重发。')
+        sys.exit('网络异常，请先查询进度，勿自动重发。')
     except (Exception,KeyboardInterrupt):
         sys.exit('未确认处理结果。请检查本机源码包或用 status 查询进度，勿自动重发。')

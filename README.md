@@ -32,7 +32,15 @@ python3 -I -B "$skill/scripts/package.py" "$skill/assets/speech-timer" demo.moep
 
 ## 交付范围
 
-开发 Skill v0.6 支持本地开发、测试与打包。目前尚未开放线上收件。请勿在公开 Issue、Pull Request 或聊天中提交私有源码、个人信息或登录码。收件开放后，通过 Skill 提交、修订和查询，网页用于微信登录及查看本人进度与反馈。
+开发 Skill v0.7 已开放完整源码投稿，支持本地开发、测试与打包。请勿在公开 Issue、Pull Request 或聊天中提交私有源码、个人信息或登录码。在 Skill 目录用本人交互终端执行以下命令。网页只用于微信登录、配对和[查看进度与意见](https://www.moegreeter.com/progress)。
+
+```sh
+python3 -I -B scripts/deliver.py submit 源码目录
+python3 -I -B scripts/deliver.py status
+python3 -I -B scripts/deliver.py submit 修订后源码目录 --previous 上一版收件编号
+```
+
+核对待交付文件后本人输入「提交」。用 moepie 小程序广场的扫一扫核对官网并确认配对，在原终端输入一次性登录码。保存回执编号，超时请先查进度。待审版本不可覆盖，按退修意见更新版本号再交。v0.6 项目可直接沿用。
 
 先按[体验设计与验收记录](skills/capability-dev/references/experience.md)走一遍完整任务。每个版本分别说明用户如何独立完成、萌卿结合当前内容帮了什么。用两组不同的选择核对切换、取消和返回。涉及角色、朗读、跨工具交付、计费或内容选编时按需补验。
 
