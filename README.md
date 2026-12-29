@@ -18,7 +18,7 @@ npx skills@1.12.2 add moepie/moepie-wechat --skill moepie-capability-dev --agent
 
 ## 验证口播计时
 
-用 Node.js 24 和 Python 3，在安装后的项目根目录运行。
+建议使用 Node.js 24 和 Python 3，在安装后的项目根目录运行。
 
 ```sh
 skill=.agents/skills/moepie-capability-dev
@@ -32,7 +32,9 @@ python3 -I -B "$skill/scripts/package.py" "$skill/assets/speech-timer" demo.moep
 
 ## 交付范围
 
-开发 Skill v0.8 支持免输码完整源码投稿，支持本地开发、测试与打包。请勿在公开 Issue、Pull Request 或聊天中提交私有源码、个人信息或登录码。由 Agent 在 Skill 目录执行以下命令。网页只用于微信登录、配对和[查看进度与意见](https://www.moegreeter.com/progress)。
+请先阅读[实际接入范围](skills/capability-dev/references/compatibility.md)。准备 Python 3 和 Node.js 22+，在 Skill 目录先运行 `python3 -I -B scripts/deliver.py check 源码目录`。检查无需登录。本人数据用 read 联调，敏感信息不进入对话。
+
+开发 Skill v0.9 支持免输码完整源码投稿，支持本地开发、测试与打包。请勿在公开 Issue、Pull Request 或聊天中提交私有源码、个人信息或登录码。由 Agent 在 Skill 目录执行以下命令。网页只用于微信登录、配对和[查看进度与意见](https://www.moegreeter.com/progress)。
 
 ```sh
 python3 -I -B scripts/deliver.py submit 源码目录
@@ -40,7 +42,7 @@ python3 -I -B scripts/deliver.py status
 python3 -I -B scripts/deliver.py submit 修订后源码目录 --previous 上一版收件编号
 ```
 
-电脑核对文件清单，点击「同意并显示扫码页」，用 moepie 广场扫一扫并在手机确认配对。Skill 自动提交并返回收件编号。无需输入验证码。无桌面时在命令末尾加 `--no-browser`，仅本人打开核对页。保存回执编号，超时请先查进度。待审版本不可覆盖，按退修意见更新版本号再交。v0.6 项目可直接沿用。
+电脑核对文件清单，点击「同意并显示扫码页」，用 moepie 广场扫一扫并在手机确认配对。Skill 自动提交并返回收件编号。无需输入验证码。无桌面时在命令末尾加 `--no-browser`，仅本人打开核对页。保存回执编号，超时请先查进度。待审版本不可覆盖，按退修意见更新版本号再交。旧稿也按 v0.9 规则检查，收件端会核对同样的要求。
 
 先按[体验设计与验收记录](skills/capability-dev/references/experience.md)走一遍完整任务。每个版本分别说明用户如何独立完成、萌卿结合当前内容帮了什么。用两组不同的选择核对切换、取消和返回。涉及角色、朗读、跨工具交付、计费或内容选编时按需补验。
 

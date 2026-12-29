@@ -51,8 +51,13 @@ def deliver(mode,source=None,ticket=None,no_browser=False):
         raise ValueError
     digest=''
     manifest=None
-    if mode=='submit':
-        data,digest=runpy.run_path(str(Path(__file__).with_name('package.py')))['pack'](Path(source))
+    if mode in ('check','submit'):
+        try:
+            data,digest=runpy.run_path(str(Path(__file__).with_name('package.py')))['pack'](Path(source))
+        except ValueError as e:
+            sys.exit(str(e) if type(e) is ValueError else '请核对本地文本编码与文件结构，尚未发送。')
+        except (OSError,TypeError,KeyError,AttributeError,RecursionError):
+            sys.exit('请检查本地源码路径、文件权限与清单结构，尚未发送。')
         if len(data)>950000:
             raise ValueError
         files=json.loads(data)['files']
@@ -64,6 +69,9 @@ def deliver(mode,source=None,ticket=None,no_browser=False):
             print('更新原提交',ticket)
         raw=next(f['base64'] for f in files if f['path']=='capability.json')
         meta=json.loads(base64.b64decode(raw))
+        if mode=='check':
+            print('本地结构检查通过，未上传。', '本人只读联调稿，需平台授权适配。' if meta['effect']=='read' else '纯计算候选，仍需独立审核与构建。')
+            return
         manifest=dict(title=meta['title'],version=meta['version'],paths=[f['path'] for f in files])
         print('先向官网发送文件清单、标题、版本和摘要。确认后才上传本次源码快照。')
     elif mode!='status':
@@ -113,6 +121,7 @@ def deliver(mode,source=None,ticket=None,no_browser=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     cmds=parser.add_subparsers(dest='mode',required=True)
+    cmds.add_parser('check',help='仅本机检查，不登录、不发送').add_argument('source')
     submit=cmds.add_parser('submit')
     submit.add_argument('source')
     submit.add_argument('--previous',dest='ticket')
@@ -125,7 +134,7 @@ if __name__=='__main__':
     try:
         deliver(**vars(args))
     except urllib.error.HTTPError as e:
-        sys.exit({400:'请检查源码、文件类型和清单。',401:'微信配对失效。',403:'授权无效，请核对本次配对。',
+        sys.exit({400:'请更新开发 Skill 并运行 check，核对清单、构建依赖与数据边界。',401:'微信配对失效。',403:'授权无效，请核对本次配对。',
             409:'请先查进度，再核对提交版本和上一版编号。',410:'配对已过期，请先查进度，勿自动重发。',413:'文件过大，请检查源码。',429:'操作频繁，请稍后再试。'
         }.get(e.code,'未确认处理结果，请先查询进度，勿自动重发。'))
     except urllib.error.URLError as e:

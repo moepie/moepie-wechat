@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import re
 import stat
+import subprocess
+import shutil
 import sys
 
 def require(ok, message):
@@ -16,6 +18,22 @@ def unique(pairs):
     value = dict(pairs)
     require(len(value) == len(pairs), 'JSON 字段重复')
     return value
+
+def preflight(data):
+    # Run only the installed checker. Never execute source, plugins or the project's npm hooks.
+    node=shutil.which('node')
+    require(node is not None, '本机未检测到 Node.js，请准备 Node.js 22 或更新版本')
+    rule=Path(__file__).resolve().with_name('preflight.cjs')
+    try:
+        job=subprocess.run([node,'--no-addons','--max-old-space-size=80',str(rule)],
+            input=data,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=12,
+            cwd=rule.parent,env={'LANG':'C','TZ':'UTC'},check=True)
+        issues=json.loads(job.stdout)
+    except (OSError,subprocess.SubprocessError,ValueError):
+        raise ValueError('无法运行本机检查，请核对 Node.js 和完整 Skill 目录')
+    require(isinstance(issues,list),'检查器响应不完整')
+    if issues:
+        raise ValueError('投稿前检查未通过，未发起配对或发送文件。\n'+'\n'.join('- '+i for i in issues))
 
 def pack(root):
     require(root.is_dir() and not root.is_symlink(), '需要独立源码目录')
@@ -63,7 +81,10 @@ def pack(root):
             digest.update(len(record).to_bytes(8,'big'))
             digest.update(record)
         rows.append({'path':name,'base64':base64.b64encode(data).decode('ascii')})
-    return json.dumps({'files':rows},separators=(',',':')).encode('ascii'),digest.hexdigest()
+    data=json.dumps({'files':rows},separators=(',',':')).encode('ascii')
+    require(len(data)<=950000,'超出接收上限')
+    preflight(data)
+    return data,digest.hexdigest()
 
 def main(args):
     require(len(args)==2,'用法 package.py 源码目录 输出.moepie.json')
