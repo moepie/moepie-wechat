@@ -1,6 +1,6 @@
-"""Interactive website login. No authentication files, shell arguments with credentials or redirect uploads."""
+"""Browser confirmation for non-interactive agents. No authentication files, shell arguments with credentials or redirect uploads."""
 import argparse
-import getpass
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -11,7 +11,7 @@ import sys
 import ssl
 import urllib.error
 import urllib.request
-import warnings
+import time
 import webbrowser
 
 SITE='https://www.moegreeter.com'
@@ -24,7 +24,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 def post(action,data,grant=None):
-    url=SITE+'/skills/v1/'+action
+    url=SITE+'/skills/v2/'+action
     headers={'Content-Type':'application/json','Cache-Control':'no-store'}
     if grant:
         headers['Authorization']='Bearer '+grant
@@ -43,10 +43,14 @@ def post(action,data,grant=None):
             raise ValueError
         return json.loads(raw)
 
-def deliver(mode,source=None,ticket=None):
+def call(action,**payload):
+    return post(action,json.dumps(payload,separators=(',',':')).encode('ascii'))
+
+def deliver(mode,source=None,ticket=None,no_browser=False):
     if ticket and not re.fullmatch(TICKET,ticket):
         raise ValueError
     digest=''
+    manifest=None
     if mode=='submit':
         data,digest=runpy.run_path(str(Path(__file__).with_name('package.py')))['pack'](Path(source))
         if len(data)>950000:
@@ -58,28 +62,39 @@ def deliver(mode,source=None,ticket=None):
         print('SHA-256',digest)
         if ticket:
             print('更新原提交',ticket)
-        print('请分别记录应用独立完成任务的过程和萌卿结合情境提供帮助的过程。两项缺一不可。')
-        print('投稿前请核对一个日常场景、一个明确结果，首次使用无需教学。')
-        print('例如萌学·数学可单独提交，语数外合集请先拆开。请在 SUBMISSION.md 说明使用边界和首次体验。')
-        print('请核对切换内容、取消、返回和失败恢复。涉及音色、字幕、成果复用、费用或特辑时按 references/experience.md 逐项记录。')
-        print('请分别标明模拟、真实调用和真机结果。没有验证的项目标待验。')
-        print('接收方为北京湃萌科技有限公司。提交即确认有权交付所列文件并授权平台保存及评审。')
-        if input('输入「提交」继续，其他输入取消。').strip()!='提交':
-            print('已取消，未发送。')
-            return
+        raw=next(f['base64'] for f in files if f['path']=='capability.json')
+        meta=json.loads(base64.b64decode(raw))
+        manifest=dict(title=meta['title'],version=meta['version'],paths=[f['path'] for f in files])
+        print('先向官网发送文件清单、标题、版本和摘要。确认后才上传本次源码快照。')
     elif mode!='status':
         raise ValueError
     nonce=secrets.token_hex(32)
-    proof=hashlib.sha256('|'.join([nonce,mode,digest,ticket or '']).encode('ascii')).hexdigest()
-    url=SITE+'/progress/login?proof='+proof
-    print('用 moepie 广场扫码，在手机上核对 www.moegreeter.com 并确认配对。仅在此终端输入一次性登录码，请勿转发。')
-    if not webbrowser.open(url,new=2):
-        print('请在本机浏览器打开',url)
-    pin=getpass.getpass('在此输入网页上的 8 位登录码（不回显） ')
-    if not re.fullmatch('[0-9]{8}',pin):
+    verifier=hashlib.sha256(nonce.encode('ascii')).hexdigest()
+    deadline=time.monotonic()+300
+    ident=call('start',verifier=verifier,mode=mode,digest=digest,ticket=ticket,manifest=manifest)['id']
+    if not re.fullmatch('[a-f0-9]{64}',ident):
         raise ValueError
-    result=post('exchange',json.dumps(dict(mode=mode,digest=digest,ticket=ticket,
-        pin=pin,nonce=nonce)).encode('ascii'))
+    url=SITE+'/skills/v2/pair?proof='+ident
+    print('请核对官网页面，用 moepie 广场扫一扫并在手机确认。无需输入验证码，请保持此任务运行。',flush=True)
+    opened=False
+    if not no_browser:
+        try:
+            opened=webbrowser.open(url,new=2)
+        except (webbrowser.Error,OSError):
+            pass
+    if not opened:
+        print('仅供发起人打开的核对页（5 分钟内有效）',url,flush=True)
+    while True:
+        if time.monotonic()>=deadline:
+            sys.exit('配对超时，本次未上传源码。')
+        result=call('poll',id=ident,nonce=nonce)
+        if result=={'cancelled':True}:
+            sys.exit('作者已取消，本次未上传源码。')
+        if result!={'waiting':True}:
+            break
+        time.sleep(4)
+    if time.monotonic()>=deadline:
+        sys.exit('配对超时，本次未上传源码。')
     if mode=='submit':
         grant=result['grant']
         if not re.fullmatch(r'[a-f0-9]{64}',grant):
@@ -102,15 +117,16 @@ if __name__=='__main__':
     submit.add_argument('source')
     submit.add_argument('--previous',dest='ticket')
     cmds.add_parser('status').add_argument('ticket',nargs='?')
+    for sub in (submit,cmds.choices['status']):
+        sub.add_argument('--no-browser',action='store_true',help='在远程 Agent 中只显示本次核对页地址')
     args=parser.parse_args()
-    if not sys.flags.isolated or not sys.stdin.isatty():
-        sys.exit('请用 python3 -I -B 在本机交互终端运行，勿向聊天发送登录码。')
-    warnings.simplefilter('error',getpass.GetPassWarning)
+    if not sys.flags.isolated:
+        sys.exit('请用 python3 -I -B 运行。')
     try:
         deliver(**vars(args))
     except urllib.error.HTTPError as e:
-        sys.exit({400:'请检查源码、文件类型和清单。',401:'微信登录失效。',403:'请重新发起登录，核对登录码和授权范围。',
-            409:'请核对提交版本、源码及上一版收件编号。',413:'文件过大，请检查源码。',429:'操作频繁，请稍后再试。'
+        sys.exit({400:'请检查源码、文件类型和清单。',401:'微信配对失效。',403:'授权无效，请核对本次配对。',
+            409:'请先查进度，再核对提交版本和上一版编号。',410:'配对已过期，请先查进度，勿自动重发。',413:'文件过大，请检查源码。',429:'操作频繁，请稍后再试。'
         }.get(e.code,'未确认处理结果，请先查询进度，勿自动重发。'))
     except urllib.error.URLError as e:
         if isinstance(e.reason,ssl.SSLCertVerificationError):
